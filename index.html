@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SnapManner Bogor Pro | AI Newspaper Edition</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Old+Standard+TT:ital,wght@0,400;0,700;1,400&family=EB+Garamond:wght@400;500&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --paper: #f4f1ea;
+            --ink: #1a1a1a;
+        }
+
+        body {
+            background-color: #2c2c2c;
+            color: var(--ink);
+            font-family: 'EB Garamond', serif;
+            padding: 20px 10px;
+        }
+
+        .newspaper-container {
+            max-width: 850px;
+            margin: 0 auto;
+            background-color: var(--paper);
+            padding: 40px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            position: relative;
+            border: 1px solid #d1cebd;
+        }
+
+        .header-title {
+            font-family: 'Playfair Display', serif;
+            font-size: clamp(3rem, 10vw, 6rem);
+            line-height: 0.9;
+            border-bottom: 4px double var(--ink);
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: -2px;
+        }
+
+        .sub-header {
+            font-family: 'Old Standard TT', serif;
+            border-bottom: 2px solid var(--ink);
+            border-top: 2px solid var(--ink);
+            padding: 5px 0;
+            margin-bottom: 20px;
+            font-weight: bold;
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.9rem;
+        }
+
+        .photo-frame {
+            position: relative;
+            background: #000;
+            width: 100%;
+            aspect-ratio: 4/3;
+            overflow: hidden;
+            border: 2px solid var(--ink);
+            margin-bottom: 15px;
+        }
+
+        #video, #capturedImage {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .filter-noir { filter: grayscale(1) contrast(1.2); }
+        .filter-vintage { filter: sepia(0.5) contrast(1.1) brightness(0.9); }
+        .filter-none { filter: none; }
+
+        .headline {
+            font-family: 'Playfair Display', serif;
+            font-size: 2.2rem;
+            line-height: 1.1;
+            margin-bottom: 10px;
+            font-weight: 900;
+        }
+
+        .article-body {
+            column-count: 2;
+            column-gap: 20px;
+            text-align: justify;
+            font-size: 1.05rem;
+            line-height: 1.4;
+        }
+
+        .controls-panel {
+            max-width: 850px;
+            margin: 20px auto;
+            background: #1a1a1a;
+            border-radius: 12px;
+            padding: 20px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            justify-content: center;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border-radius: 6px;
+            font-weight: 600;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: white;
+        }
+
+        .btn-primary { background: #3b82f6; }
+        .btn-primary:hover { background: #2563eb; }
+        .btn-success { background: #10b981; }
+        .btn-danger { background: #ef4444; }
+        .btn-ai { background: linear-gradient(45deg, #8b5cf6, #ec4899); }
+
+        .shutter-overlay {
+            position: absolute;
+            inset: 0;
+            background: white;
+            opacity: 0;
+            pointer-events: none;
+            z-index: 50;
+        }
+
+        .flash-anim { animation: flash 0.5s ease-out; }
+        @keyframes flash {
+            0% { opacity: 0; }
+            50% { opacity: 1; }
+            100% { opacity: 0; }
+        }
+
+        .countdown {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            font-size: 8rem;
+            font-family: 'Playfair Display', serif;
+            text-shadow: 0 0 20px rgba(0,0,0,0.5);
+            z-index: 60;
+            pointer-events: none;
+        }
+
+        .gallery-strip {
+            display: flex;
+            gap: 10px;
+            overflow-x: auto;
+            padding: 10px 0;
+            margin-top: 20px;
+        }
+
+        .gallery-item {
+            width: 120px;
+            flex-shrink: 0;
+            border: 2px solid #444;
+            cursor: pointer;
+        }
+
+        [contenteditable]:hover {
+            background: rgba(0,0,0,0.05);
+            outline: 1px dashed #999;
+        }
+
+        /* Custom Modal */
+        #customModal {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.8);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 20px;
+        }
+
+        #modalContent {
+            background: white;
+            padding: 24px;
+            border-radius: 12px;
+            max-width: 400px;
+            width: 100%;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Main Newspaper Component -->
+    <div id="newspaperCapture" class="newspaper-container">
+        <div class="header">
+            <div class="text-center">
+                <div class="text-sm font-bold tracking-widest uppercase mb-1" contenteditable="true">The Bogor Chronicles • Special Digital Edition</div>
+                <h1 class="header-title" contenteditable="true">BOGOR</h1>
+            </div>
+            <div class="sub-header">
+                <span contenteditable="true">VOL. LXII... No. 129</span>
+                <span id="displayDate" contenteditable="true">RABU, 4 MARET 2026</span>
+                <span contenteditable="true">PRICE: TWO CENTS</span>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+            <div class="md:col-span-3">
+                <div class="headline" id="mainHeadline" contenteditable="true">
+                    Keajaiban di Kota Hujan: SnapManner Merilis Edisi Pro!
+                </div>
+                
+                <div class="photo-frame" id="cameraContainer">
+                    <video id="video" autoplay playsinline></video>
+                    <img id="capturedImage" class="hidden">
+                    <div id="shutterFlash" class="shutter-overlay"></div>
+                    <div id="timerDisplay" class="countdown hidden"></div>
+                </div>
+                <p class="italic text-sm mb-4 border-b border-black pb-1" contenteditable="true">
+                    Gambar: Seorang penjelajah digital tertangkap kamera di tengah suasana Bogor yang ikonik.
+                </p>
+
+                <div class="article-body" contenteditable="true">
+                    <p><strong>BOGOR</strong> — Suasana di Jalan Surya Kencana pagi ini tampak berbeda. Di antara deretan kuliner legendaris dan aroma tauge goreng yang menggoda, sebuah inovasi teknologi tertangkap kamera. SnapManner Pro secara resmi diperkenalkan sebagai cara baru bagi warga dan wisatawan untuk mengabadikan momen mereka dalam format berita klasik.</p>
+                    <p>Kebun Raya Bogor tetap menjadi saksi bisu perkembangan zaman. Ribuan spesies tanaman langka seakan menyambut hangat setiap kilatan kamera yang terjadi di sudut-sudut taman. "Ini bukan sekadar foto," ujar salah satu pengguna. "Ini adalah cara kita menulis sejarah pribadi kita sendiri di tengah sejarah besar kota ini."</p>
+                    <p>Meskipun hujan rintik mulai membasahi aspal, semangat para pemburu momen tidak surut. Bogor memang selalu punya cara untuk tetap romantis dalam lensa monokrom.</p>
+                </div>
+            </div>
+
+            <div class="md:col-span-1 border-l-2 border-black pl-4">
+                <h3 class="font-bold border-b-2 border-black mb-2 uppercase text-sm">Highlights</h3>
+                <div class="text-sm space-y-4">
+                    <div>
+                        <h4 class="font-bold uppercase" contenteditable="true">Cuaca Hari Ini</h4>
+                        <p contenteditable="true">Hujan rintik di sore hari. Siapkan payung dan rindu.</p>
+                    </div>
+                    <div>
+                        <h4 class="font-bold uppercase" contenteditable="true">Surken Pride</h4>
+                        <p contenteditable="true">Lumpia Basah pecahkan rekor antrean terpanjang minggu ini.</p>
+                    </div>
+                    <div>
+                        <h4 class="font-bold uppercase" contenteditable="true">Rusa Istana</h4>
+                        <p contenteditable="true">Populasi rusa dilaporkan sangat bahagia hari ini.</p>
+                    </div>
+                    <div class="pt-4 mt-4 border-t border-black text-center">
+                        <div id="qrCodePlaceholder" class="bg-white p-2 inline-block border border-black mb-1">
+                            <img src="https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=https://snapmanner.com" alt="QR" width="80">
+                        </div>
+                        <p class="text-[10px] uppercase">Scan for digital copy</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="mt-8 pt-4 border-t-4 double border-black text-center text-xs font-bold uppercase tracking-widest">
+            © 2026 SnapManner Media Group • Bogor - Jawa Barat - Indonesia
+        </div>
+    </div>
+
+    <!-- Interface Panel -->
+    <div class="controls-panel shadow-xl">
+        <button onclick="startCountdown()" class="btn btn-primary">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+            Capture Photo
+        </button>
+        
+        <button onclick="generateAIHeadline()" class="btn btn-ai">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/><path d="M5 3v4"/><path d="M19 17v4"/><path d="M3 5h4"/><path d="M17 19h4"/></svg>
+            AI Headline
+        </button>
+
+        <select id="filterSelect" onchange="applyFilter()" class="bg-gray-800 text-white rounded px-3 py-2 border-none">
+            <option value="filter-none">Original Color</option>
+            <option value="filter-noir" selected>Noir (B&W)</option>
+            <option value="filter-vintage">Vintage Sepia</option>
+        </select>
+
+        <button onclick="switchCamera()" class="btn bg-gray-700">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+            Flip
+        </button>
+
+        <button onclick="downloadNewspaper()" class="btn btn-success">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+            Download Full Page
+        </button>
+
+        <button onclick="resetCamera()" class="btn btn-danger hidden" id="resetBtn">Retake</button>
+    </div>
+
+    <div class="max-w-[850px] mx-auto">
+        <h3 class="text-white font-bold mb-2">Recent Archives</h3>
+        <div id="gallery" class="gallery-strip"></div>
+    </div>
+
+    <!-- Modals -->
+    <div id="customModal" onclick="closeModal()">
+        <div id="modalContent" onclick="event.stopPropagation()">
+            <h3 id="modalTitle" class="text-xl font-bold mb-2">Notice</h3>
+            <p id="modalBody" class="text-gray-600 mb-4"></p>
+            <button onclick="closeModal()" class="bg-blue-600 text-white px-6 py-2 rounded-lg font-bold">OK</button>
+        </div>
+    </div>
+
+    <script>
+        const apiKey = ""; // Provided by environment
+        const video = document.getElementById('video');
+        const capturedImage = document.getElementById('capturedImage');
+        const shutterFlash = document.getElementById('shutterFlash');
+        const timerDisplay = document.getElementById('timerDisplay');
+        const filterSelect = document.getElementById('filterSelect');
+        const mainHeadline = document.getElementById('mainHeadline');
+        const resetBtn = document.getElementById('resetBtn');
+
+        let stream;
+        let facingMode = "user";
+
+        // Initialize
+        async function initCamera() {
+            try {
+                if (stream) stream.getTracks().forEach(t => t.stop());
+                stream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: facingMode, width: { ideal: 1280 }, height: { ideal: 720 } }
+                });
+                video.srcObject = stream;
+            } catch (err) {
+                showMessage("Camera Error", "Could not access camera. Please ensure permissions are granted.");
+            }
+        }
+
+        function applyFilter() {
+            const filter = filterSelect.value;
+            video.className = filter;
+            capturedImage.className = filter + " hidden";
+        }
+
+        function switchCamera() {
+            facingMode = facingMode === "user" ? "environment" : "user";
+            initCamera();
+        }
+
+        function startCountdown() {
+            let count = 3;
+            timerDisplay.innerText = count;
+            timerDisplay.classList.remove('hidden');
+            
+            const interval = setInterval(() => {
+                count--;
+                if (count > 0) {
+                    timerDisplay.innerText = count;
+                } else {
+                    clearInterval(interval);
+                    timerDisplay.classList.add('hidden');
+                    takePhoto();
+                }
+            }, 1000);
+        }
+
+        function takePhoto() {
+            const canvas = document.createElement('canvas');
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            const ctx = canvas.getContext('2d');
+            
+            // Mirror if using front camera
+            if (facingMode === "user") {
+                ctx.translate(canvas.width, 0);
+                ctx.scale(-1, 1);
+            }
+            
+            ctx.drawImage(video, 0, 0);
+            
+            capturedImage.src = canvas.toDataURL('image/png');
+            capturedImage.classList.remove('hidden');
+            video.classList.add('hidden');
+            resetBtn.classList.remove('hidden');
+
+            // Shutter Effect
+            shutterFlash.classList.add('flash-anim');
+            setTimeout(() => shutterFlash.classList.remove('flash-anim'), 500);
+        }
+
+        function resetCamera() {
+            video.classList.remove('hidden');
+            capturedImage.classList.add('hidden');
+            resetBtn.classList.add('hidden');
+        }
+
+        async function downloadNewspaper() {
+            const container = document.getElementById('newspaperCapture');
+            const btn = event.currentTarget;
+            btn.disabled = true;
+            btn.innerText = "Processing...";
+
+            try {
+                const canvas = await html2canvas(container, {
+                    scale: 2, // High resolution
+                    useCORS: true,
+                    backgroundColor: '#f4f1ea'
+                });
+                
+                const link = document.createElement('a');
+                link.download = `SnapManner-Bogor-${Date.now()}.png`;
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+                
+                saveToGallery(link.href);
+            } catch (err) {
+                showMessage("Capture Error", "Failed to generate newspaper image.");
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+                    Download Full Page
+                `;
+            }
+        }
+
+        function saveToGallery(dataUrl) {
+            const gallery = document.getElementById('gallery');
+            const img = document.createElement('img');
+            img.src = dataUrl;
+            img.className = "gallery-item";
+            img.onclick = () => {
+                const link = document.createElement('a');
+                link.download = "archived-news.png";
+                link.href = dataUrl;
+                link.click();
+            };
+            gallery.prepend(img);
+        }
+
+        // Gemini AI Integration
+        async function generateAIHeadline() {
+            const btn = event.currentTarget;
+            const originalText = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerText = "Consulting AI...";
+
+            const systemPrompt = "You are a witty newspaper editor from the 1940s living in Bogor, Indonesia. Generate a single, short, dramatic headline about a visitor in Bogor. Mention local vibes like rain, Kebun Raya, Surken, or tales of the city. Use a mix of Indonesian and dramatic flair. Keep it under 10 words.";
+            const userQuery = "Generate a catchy headline for my photobooth photo.";
+
+            try {
+                const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: userQuery }] }],
+                        systemInstruction: { parts: [{ text: systemPrompt }] }
+                    })
+                });
+
+                const data = await response.json();
+                const text = data.candidates?.[0]?.content?.parts?.[0]?.text || "Misteri di Balik Kabut Bogor Terungkap!";
+                mainHeadline.innerText = text.trim().replace(/^"|"$/g, '');
+            } catch (err) {
+                mainHeadline.innerText = "Kilat Kamera Gemparkan Kebun Raya!";
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = originalText;
+            }
+        }
+
+        // Helper: Custom Modal
+        function showMessage(title, body) {
+            document.getElementById('modalTitle').innerText = title;
+            document.getElementById('modalBody').innerText = body;
+            document.getElementById('customModal').style.display = 'flex';
+        }
+
+        function closeModal() {
+            document.getElementById('customModal').style.display = 'none';
+        }
+
+        // Set Date
+        const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+        document.getElementById('displayDate').innerText = new Date().toLocaleDateString('id-ID', options).toUpperCase();
+
+        // Start
+        window.onload = () => {
+            initCamera();
+            applyFilter();
+        };
+    </script>
+</body>
+</html>
